@@ -30,8 +30,9 @@ export default function Hero3DCanvas() {
     // Camera setup
     const width = container.clientWidth || 600;
     const height = container.clientHeight || 500;
-    const camera = new THREE.PerspectiveCamera(45, width / height, 0.1, 1000);
-    camera.position.set(0, 0, 7.5);
+    const initialAspect = width / height;
+    const camera = new THREE.PerspectiveCamera(45, initialAspect, 0.1, 1000);
+    camera.position.set(0, 0, initialAspect < 1 ? 7.5 / Math.max(initialAspect, 0.72) : 7.5);
 
     // Renderer setup
     let renderer;
@@ -179,16 +180,29 @@ export default function Hero3DCanvas() {
 
     scene.add(coreGroup);
 
-    // Mouse Tracking with smooth interpolation
+    // Mouse & Touch Tracking with smooth interpolation
     const mouse = { x: 0, y: 0, targetX: 0, targetY: 0 };
-    const handleMouseMove = (e) => {
+    const updateCoordinates = (clientX, clientY) => {
       const rect = container.getBoundingClientRect();
-      const x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
-      const y = -(((e.clientY - rect.top) / rect.height) * 2 - 1);
-      mouse.targetX = x * 0.45;
-      mouse.targetY = y * 0.35;
+      if (!rect.width || !rect.height) return;
+      const x = ((clientX - rect.left) / rect.width) * 2 - 1;
+      const y = -(((clientY - rect.top) / rect.height) * 2 - 1);
+      mouse.targetX = Math.max(-1, Math.min(1, x)) * 0.45;
+      mouse.targetY = Math.max(-1, Math.min(1, y)) * 0.35;
     };
-    window.addEventListener('mousemove', handleMouseMove);
+
+    const handleMouseMove = (e) => {
+      updateCoordinates(e.clientX, e.clientY);
+    };
+
+    const handleTouchMove = (e) => {
+      if (e.touches && e.touches.length > 0) {
+        updateCoordinates(e.touches[0].clientX, e.touches[0].clientY);
+      }
+    };
+
+    window.addEventListener('mousemove', handleMouseMove, { passive: true });
+    container.addEventListener('touchmove', handleTouchMove, { passive: true });
 
     // Animation Loop
     let animationFrameId;
@@ -238,22 +252,31 @@ export default function Hero3DCanvas() {
 
     animate();
 
-    // Resize handler
+    // Resize handler with ResizeObserver
     const handleResize = () => {
-      if (!container) return;
-      const newWidth = container.clientWidth;
-      const newHeight = container.clientHeight;
-      camera.aspect = newWidth / newHeight;
+      if (!container || !renderer) return;
+      const newWidth = container.clientWidth || 300;
+      const newHeight = container.clientHeight || 280;
+      const aspect = newWidth / newHeight;
+      camera.aspect = aspect;
+      camera.position.z = aspect < 1 ? 7.5 / Math.max(aspect, 0.72) : 7.5;
       camera.updateProjectionMatrix();
       renderer.setSize(newWidth, newHeight);
     };
+
+    const resizeObserver = new ResizeObserver(() => {
+      handleResize();
+    });
+    resizeObserver.observe(container);
     window.addEventListener('resize', handleResize);
 
     // Cleanup
     return () => {
       cancelAnimationFrame(animationFrameId);
       window.removeEventListener('mousemove', handleMouseMove);
+      container.removeEventListener('touchmove', handleTouchMove);
       window.removeEventListener('resize', handleResize);
+      resizeObserver.disconnect();
 
       // Dispose Three.js resources
       coreGeo.dispose();
@@ -267,6 +290,7 @@ export default function Hero3DCanvas() {
       ring3Geo.dispose();
       ring3Mat.dispose();
       satGeo.dispose();
+      satellites.forEach(sat => sat.mesh.material.dispose());
       particleGeo.dispose();
       particleMat.dispose();
 
@@ -278,7 +302,7 @@ export default function Hero3DCanvas() {
   }, []);
 
   return (
-    <div className="relative w-full h-[380px] sm:h-[460px] lg:h-[540px] flex items-center justify-center overflow-hidden">
+    <div className="relative w-full h-[300px] xs:h-[340px] sm:h-[420px] md:h-[460px] lg:h-[520px] xl:h-[560px] flex items-center justify-center overflow-hidden">
       {/* Background radial glow */}
       <div className="absolute inset-0 bg-radial from-purple-500/10 via-blue-500/5 to-transparent pointer-events-none rounded-3xl" />
       

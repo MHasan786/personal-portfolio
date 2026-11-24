@@ -1,14 +1,23 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { 
   ExternalLink, Github, Search, FolderGit2, Sparkles, X, CheckCircle2, 
-  Play, Code2, CloudSun, ShoppingBag, Home, Calculator, Thermometer, Wind, Droplets, Check, Plus, Minus
+  Play, Code2, CloudSun, ShoppingBag, Calculator, Wind, Droplets, Check, Layers
 } from 'lucide-react';
 
-export default function ProjectsSection({ projects = [] }) {
+export default function ProjectsSection({ projects = [], loading = false }) {
   const [selectedCategory, setSelectedCategory] = useState('All');
   const [searchQuery, setSearchQuery] = useState('');
   const [activeModalProject, setActiveModalProject] = useState(null);
   const [modalTab, setModalTab] = useState('overview'); // 'overview' | 'demo'
+
+  useEffect(() => {
+    if (!activeModalProject) return;
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape') setActiveModalProject(null);
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [activeModalProject]);
 
   // Interactive Demo State: Calculator
   const [calcDisplay, setCalcDisplay] = useState('0');
@@ -39,12 +48,32 @@ export default function ProjectsSection({ projects = [] }) {
   const [selectedEstate, setSelectedEstate] = useState(0);
   const [bookedTour, setBookedTour] = useState(false);
 
+  const computeBinary = (a, b, op) => {
+    if (op === '+') return Number((a + b).toFixed(10));
+    if (op === '-') return Number((a - b).toFixed(10));
+    if (op === '×') return Number((a * b).toFixed(10));
+    if (op === '÷') return b !== 0 ? Number((a / b).toFixed(10)) : 'Error';
+    return b;
+  };
+
   // Calculator logic
   const handleCalcNumber = (num) => {
-    setCalcDisplay((prev) => (prev === '0' ? String(num) : prev + num));
+    setCalcDisplay((prev) => {
+      if (prev === 'Error' || prev === 'NaN') return num === '.' ? '0.' : String(num);
+      if (prev === '0' && num !== '.') return String(num);
+      return prev + num;
+    });
   };
 
   const handleCalcOp = (op) => {
+    if (calcDisplay === 'Error' || calcDisplay === 'NaN') return;
+    if (calcPrev && calcOp) {
+      const intermediate = computeBinary(parseFloat(calcPrev), parseFloat(calcDisplay), calcOp);
+      setCalcPrev(String(intermediate));
+      setCalcOp(op);
+      setCalcDisplay('0');
+      return;
+    }
     setCalcPrev(calcDisplay);
     setCalcOp(op);
     setCalcDisplay('0');
@@ -54,11 +83,7 @@ export default function ProjectsSection({ projects = [] }) {
     const a = parseFloat(calcPrev);
     const b = parseFloat(calcDisplay);
     if (isNaN(a) || isNaN(b) || !calcOp) return;
-    let res = 0;
-    if (calcOp === '+') res = a + b;
-    if (calcOp === '-') res = a - b;
-    if (calcOp === '×') res = a * b;
-    if (calcOp === '÷') res = b !== 0 ? a / b : 'Error';
+    const res = computeBinary(a, b, calcOp);
     setCalcDisplay(String(res));
     setCalcPrev('');
     setCalcOp(null);
@@ -70,23 +95,35 @@ export default function ProjectsSection({ projects = [] }) {
     setCalcOp(null);
   };
 
-  const categories = [
+  const publishedProjects = projects.filter((p) => p.published !== false);
+
+  const baseCategories = [
     'All',
     'Web Applications',
     'Frontend Projects',
     'E-commerce Projects',
-    'Full-Stack Projects'
+    'Full-Stack Projects',
+    'React Projects'
   ];
+  const categories = Array.from(
+    new Set([
+      ...baseCategories.filter((cat) => cat === 'All' || publishedProjects.length === 0 || publishedProjects.some((p) => p.category === cat)),
+      ...publishedProjects.map((p) => p.category).filter(Boolean)
+    ])
+  );
 
-  const filteredProjects = projects.filter((project) => {
+  const filteredProjects = publishedProjects.filter((project) => {
     const matchesCategory = selectedCategory === 'All' || project.category === selectedCategory;
+    const q = searchQuery.toLowerCase();
     const matchesSearch =
       searchQuery === '' ||
-      project.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      project.description.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      (project.technologies && project.technologies.some((t) => t.toLowerCase().includes(searchQuery.toLowerCase())));
+      (project.title || '').toLowerCase().includes(q) ||
+      (project.description || '').toLowerCase().includes(q) ||
+      (project.technologies && project.technologies.some((t) => t.toLowerCase().includes(q)));
     return matchesCategory && matchesSearch;
   });
+
+  const isSimulatedLiveUrl = (url) => !url || url.includes('.demo.dev');
 
   const openProjectModal = (proj, tab = 'overview') => {
     setActiveModalProject(proj);
@@ -96,32 +133,32 @@ export default function ProjectsSection({ projects = [] }) {
   };
 
   return (
-    <section id="projects" className="py-24 relative border-t border-slate-200 dark:border-slate-800/60 bg-[#F8FAFC] dark:bg-[#070A13] transition-colors duration-300">
+    <section id="projects" className="py-16 sm:py-20 lg:py-24 relative border-t border-slate-200 dark:border-slate-800/60 bg-[#F8FAFC] dark:bg-[#070A13] transition-colors duration-300">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         
         {/* Section Header */}
-        <div className="flex flex-col items-center text-center mb-12 space-y-3">
+        <div className="flex flex-col items-center text-center mb-10 sm:mb-12 space-y-3">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-mono font-medium tracking-wide bg-purple-100 dark:bg-purple-500/10 border border-purple-200 dark:border-purple-500/30 text-purple-700 dark:text-purple-400">
             <FolderGit2 className="w-3.5 h-3.5" />
             <span>Featured Case Studies</span>
           </div>
-          <h2 className="text-3xl sm:text-4xl lg:text-5xl font-bold font-heading tracking-tight text-slate-900 dark:text-white">
+          <h2 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-bold font-heading tracking-tight text-slate-900 dark:text-white">
             Featured Projects & Software Works
           </h2>
-          <p className="text-slate-600 dark:text-slate-400 max-w-2xl text-sm sm:text-base">
+          <p className="text-slate-600 dark:text-slate-400 max-w-2xl text-xs sm:text-sm md:text-base">
             Engineered with modern frontend libraries, responsive design, RESTful APIs, and MongoDB persistence. Click on any project to explore its case study or try the interactive live demo.
           </p>
         </div>
 
         {/* Filter & Search Bar */}
-        <div className="flex flex-col md:flex-row items-center justify-between gap-4 mb-10">
+        <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4 mb-8 sm:mb-10">
           {/* Category Tabs */}
-          <div className="flex flex-wrap items-center gap-1.5 p-1.5 rounded-2xl bg-slate-100 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 w-full md:w-auto overflow-x-auto">
+          <div className="flex items-center gap-1.5 p-1.5 rounded-2xl bg-slate-100 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 w-full md:w-auto overflow-x-auto no-scrollbar scroll-smooth">
             {categories.map((cat) => (
               <button
                 key={cat}
                 onClick={() => setSelectedCategory(cat)}
-                className={`px-3.5 py-1.5 rounded-xl text-xs font-medium transition-all whitespace-nowrap cursor-pointer ${
+                className={`px-3 sm:px-3.5 py-1.5 rounded-xl text-xs font-medium transition-all whitespace-nowrap shrink-0 cursor-pointer ${
                   selectedCategory === cat
                     ? 'bg-gradient-to-r from-purple-600 to-cyan-500 text-white shadow-sm font-semibold'
                     : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
@@ -133,20 +170,37 @@ export default function ProjectsSection({ projects = [] }) {
           </div>
 
           {/* Search Box */}
-          <div className="relative w-full md:w-72">
+          <div className="relative w-full md:w-72 shrink-0">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
             <input
               type="text"
               placeholder="Search calculator, weather, store..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-9 pr-4 py-2.5 rounded-xl text-xs bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-800 text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-purple-500/40 shadow-xs"
+              className="w-full pl-9 pr-4 py-2.5 rounded-xl text-base sm:text-xs bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-800 text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-purple-500/40 shadow-xs"
             />
           </div>
         </div>
 
         {/* Projects Grid: 2x2 Clean Layout */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+        {loading ? (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-8">
+            {Array.from({ length: 4 }).map((_, i) => (
+              <div
+                key={i}
+                className="rounded-3xl bg-white dark:bg-[#111C30] border border-slate-200 dark:border-slate-800 overflow-hidden animate-pulse"
+              >
+                <div className="aspect-video w-full bg-slate-200 dark:bg-slate-800" />
+                <div className="p-5 sm:p-7 space-y-3">
+                  <div className="h-3 w-28 bg-slate-200 dark:bg-slate-800 rounded" />
+                  <div className="h-5 w-3/4 bg-slate-200 dark:bg-slate-800 rounded" />
+                  <div className="h-12 w-full bg-slate-200 dark:bg-slate-800 rounded" />
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-8">
           {filteredProjects.map((project) => (
             <div
               key={project.id}
@@ -181,10 +235,10 @@ export default function ProjectsSection({ projects = [] }) {
                 </div>
 
                 {/* Content */}
-                <div className="p-6 sm:p-7">
+                <div className="p-5 sm:p-7">
                   <div className="flex items-center justify-between mb-2">
                     <span className="text-xs font-mono uppercase tracking-wider text-purple-600 dark:text-cyan-400 font-semibold">
-                      {project.slug.split('-')[0].toUpperCase()} PROJECT
+                      {(project.slug ? project.slug.split('-')[0] : 'WEB').toUpperCase()} PROJECT
                     </span>
                     <button
                       onClick={() => openProjectModal(project, 'demo')}
@@ -197,12 +251,12 @@ export default function ProjectsSection({ projects = [] }) {
 
                   <h3 
                     onClick={() => openProjectModal(project, 'overview')}
-                    className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white font-heading mb-2 hover:text-purple-600 dark:hover:text-cyan-400 transition-colors cursor-pointer"
+                    className="text-lg sm:text-2xl font-bold text-slate-900 dark:text-white font-heading mb-2 hover:text-purple-600 dark:hover:text-cyan-400 transition-colors cursor-pointer"
                   >
                     {project.title}
                   </h3>
 
-                  <p className="text-sm text-slate-600 dark:text-slate-400 line-clamp-3 mb-5 leading-relaxed">
+                  <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 line-clamp-3 mb-4 sm:mb-5 leading-relaxed">
                     {project.description}
                   </p>
 
@@ -221,8 +275,8 @@ export default function ProjectsSection({ projects = [] }) {
               </div>
 
               {/* Action Buttons Footer */}
-              <div className="px-6 sm:px-7 pb-6 pt-3 flex items-center justify-between border-t border-slate-100 dark:border-slate-800/80">
-                <div className="flex items-center gap-3">
+              <div className="px-5 sm:px-7 pb-5 sm:pb-6 pt-3 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 dark:border-slate-800/80">
+                <div className="flex items-center gap-2 sm:gap-3">
                   <button
                     onClick={() => openProjectModal(project, 'overview')}
                     className="text-xs font-semibold text-purple-600 dark:text-cyan-400 hover:text-purple-700 dark:hover:text-cyan-300 transition-colors cursor-pointer"
@@ -253,7 +307,7 @@ export default function ProjectsSection({ projects = [] }) {
                     </a>
                   )}
 
-                  {project.liveUrl && (
+                  {project.liveUrl && !isSimulatedLiveUrl(project.liveUrl) ? (
                     <a
                       href={project.liveUrl}
                       target="_blank"
@@ -264,6 +318,16 @@ export default function ProjectsSection({ projects = [] }) {
                     >
                       <ExternalLink className="w-4 h-4" />
                     </a>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => openProjectModal(project, 'demo')}
+                      className="p-2 rounded-xl text-slate-600 dark:text-slate-400 hover:text-cyan-600 dark:hover:text-cyan-400 bg-slate-100 dark:bg-slate-900/60 hover:bg-slate-200 dark:hover:bg-slate-800 transition-colors cursor-pointer shadow-xs"
+                      title="Launch Interactive Demo"
+                      aria-label="Launch Interactive Demo"
+                    >
+                      <ExternalLink className="w-4 h-4" />
+                    </button>
                   )}
                 </div>
               </div>
@@ -271,8 +335,9 @@ export default function ProjectsSection({ projects = [] }) {
             </div>
           ))}
         </div>
+        )}
 
-        {filteredProjects.length === 0 && (
+        {!loading && filteredProjects.length === 0 && (
           <div className="py-16 text-center text-slate-500 dark:text-slate-400 font-mono text-sm">
             No projects found matching the filter criteria.
           </div>
@@ -282,13 +347,20 @@ export default function ProjectsSection({ projects = [] }) {
 
       {/* Comprehensive Project Detail & Interactive Live Demo Modal */}
       {activeModalProject && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-black/75 backdrop-blur-md overflow-y-auto">
-          <div className="bg-white dark:bg-[#101728] border border-slate-200 dark:border-slate-700 rounded-3xl max-w-3xl w-full my-6 overflow-hidden shadow-2xl relative">
+        <div
+          className="fixed inset-0 z-50 bg-black/75 backdrop-blur-md overflow-y-auto"
+          onClick={() => setActiveModalProject(null)}
+        >
+          <div className="min-h-full flex items-center justify-center p-2.5 sm:p-5">
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="bg-white dark:bg-[#101728] border border-slate-200 dark:border-slate-700 rounded-2xl sm:rounded-3xl max-w-3xl w-full my-auto overflow-hidden shadow-2xl relative"
+          >
             
             {/* Modal Close Button */}
             <button
               onClick={() => setActiveModalProject(null)}
-              className="absolute top-4 right-4 z-20 p-2 rounded-xl text-slate-200 hover:text-white bg-black/60 backdrop-blur-md cursor-pointer transition-colors"
+              className="absolute top-3 sm:top-4 right-3 sm:right-4 z-20 p-2 rounded-xl text-slate-200 hover:text-white bg-black/60 backdrop-blur-md cursor-pointer transition-colors"
               aria-label="Close project modal"
             >
               <X className="w-5 h-5" />
@@ -303,17 +375,17 @@ export default function ProjectsSection({ projects = [] }) {
                 referrerPolicy="no-referrer"
               />
               <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/40 to-transparent opacity-90" />
-              <div className="absolute bottom-4 left-6 right-6">
+              <div className="absolute bottom-3 sm:bottom-4 left-4 sm:left-6 right-4 sm:right-6">
                 <span className="text-xs font-mono text-cyan-300 uppercase tracking-widest">{activeModalProject.category}</span>
-                <h3 className="text-xl sm:text-3xl font-bold text-white font-heading mt-0.5">{activeModalProject.title}</h3>
+                <h3 className="text-lg sm:text-2xl md:text-3xl font-bold text-white font-heading mt-0.5">{activeModalProject.title}</h3>
               </div>
             </div>
 
             {/* Modal Navigation Tabs: Overview vs Live Interactive Demo */}
-            <div className="flex items-center px-6 pt-4 border-b border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/40">
+            <div className="flex items-center px-4 sm:px-6 pt-3 sm:pt-4 border-b border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/40 overflow-x-auto no-scrollbar">
               <button
                 onClick={() => setModalTab('overview')}
-                className={`flex items-center gap-2 py-3 px-4 text-xs font-semibold border-b-2 transition-colors cursor-pointer ${
+                className={`flex items-center gap-2 py-2.5 sm:py-3 px-3 sm:px-4 text-xs font-semibold border-b-2 transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                   modalTab === 'overview'
                     ? 'border-purple-600 text-purple-600 dark:border-cyan-400 dark:text-cyan-400'
                     : 'border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
@@ -324,7 +396,7 @@ export default function ProjectsSection({ projects = [] }) {
               </button>
               <button
                 onClick={() => setModalTab('demo')}
-                className={`flex items-center gap-2 py-3 px-4 text-xs font-semibold border-b-2 transition-colors cursor-pointer ${
+                className={`flex items-center gap-2 py-2.5 sm:py-3 px-3 sm:px-4 text-xs font-semibold border-b-2 transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                   modalTab === 'demo'
                     ? 'border-emerald-500 text-emerald-600 dark:border-emerald-400 dark:text-emerald-400'
                     : 'border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
@@ -336,14 +408,14 @@ export default function ProjectsSection({ projects = [] }) {
             </div>
 
             {/* Modal Body */}
-            <div className="p-6 sm:p-8 max-h-[60vh] overflow-y-auto space-y-6">
+            <div className="p-5 sm:p-8 max-h-[60vh] overflow-y-auto space-y-5 sm:space-y-6">
               
               {/* TAB 1: OVERVIEW & ARCHITECTURE */}
               {modalTab === 'overview' && (
                 <>
                   <div>
                     <h4 className="text-xs font-mono uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">Description & Scope</h4>
-                    <p className="text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
+                    <p className="text-xs sm:text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
                       {activeModalProject.description}
                     </p>
                   </div>
@@ -353,7 +425,7 @@ export default function ProjectsSection({ projects = [] }) {
                     <h4 className="text-xs font-mono uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2.5">Implemented Technologies</h4>
                     <div className="flex flex-wrap items-center gap-2">
                       {activeModalProject.technologies?.map((tech) => (
-                        <span key={tech} className="px-3 py-1 rounded-lg text-xs font-mono bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-purple-700 dark:text-cyan-300 font-medium">
+                        <span key={tech} className="px-2.5 sm:px-3 py-1 rounded-lg text-xs font-mono bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-purple-700 dark:text-cyan-300 font-medium">
                           {tech}
                         </span>
                       ))}
@@ -364,7 +436,7 @@ export default function ProjectsSection({ projects = [] }) {
                   {Array.isArray(activeModalProject.features) && activeModalProject.features.length > 0 && (
                     <div>
                       <h4 className="text-xs font-mono uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2.5">Engineering Specifications</h4>
-                      <ul className="space-y-2.5 text-xs text-slate-700 dark:text-slate-300">
+                      <ul className="space-y-2 text-xs text-slate-700 dark:text-slate-300">
                         {activeModalProject.features.map((feat, i) => (
                           <li key={i} className="flex items-start gap-2.5">
                             <CheckCircle2 className="w-4 h-4 text-emerald-500 dark:text-emerald-400 shrink-0 mt-0.5" />
@@ -381,8 +453,8 @@ export default function ProjectsSection({ projects = [] }) {
               {modalTab === 'demo' && (
                 <div className="space-y-4">
                   {/* DEMO 1: CALCULATOR */}
-                  {activeModalProject.slug.includes('calculator') && (
-                    <div className="p-5 rounded-2xl bg-slate-50 dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 max-w-sm mx-auto shadow-sm">
+                  {activeModalProject.slug?.includes('calculator') && (
+                    <div className="p-4 sm:p-5 rounded-2xl bg-slate-50 dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 max-w-sm mx-auto shadow-sm">
                       <div className="flex items-center justify-between mb-3 text-xs font-mono text-slate-500 dark:text-slate-400">
                         <span className="flex items-center gap-1.5 font-bold text-slate-800 dark:text-slate-200">
                           <Calculator className="w-4 h-4 text-purple-600 dark:text-cyan-400" />
@@ -392,62 +464,62 @@ export default function ProjectsSection({ projects = [] }) {
                       </div>
 
                       {/* Display Screen */}
-                      <div className="mb-4 p-4 rounded-xl bg-slate-900 text-right text-2xl font-mono font-bold text-cyan-400 tracking-wider shadow-inner overflow-hidden">
+                      <div className="mb-4 p-3.5 sm:p-4 rounded-xl bg-slate-900 text-right text-xl sm:text-2xl font-mono font-bold text-cyan-400 tracking-wider shadow-inner overflow-hidden">
                         {calcDisplay}
                       </div>
 
                       {/* Keypad */}
-                      <div className="grid grid-cols-4 gap-2 text-sm font-mono font-bold">
-                        <button onClick={handleCalcClear} className="p-3 rounded-xl bg-rose-500/20 text-rose-600 dark:text-rose-400 hover:bg-rose-500/30 cursor-pointer">C</button>
-                        <button onClick={() => setCalcDisplay((prev) => String(parseFloat(prev) * -1))} className="p-3 rounded-xl bg-slate-200 dark:bg-slate-800 text-slate-800 dark:text-slate-200 hover:opacity-80 cursor-pointer">±</button>
-                        <button onClick={() => setCalcDisplay((prev) => String(Math.sqrt(parseFloat(prev))))} className="p-3 rounded-xl bg-slate-200 dark:bg-slate-800 text-slate-800 dark:text-slate-200 hover:opacity-80 cursor-pointer">√</button>
-                        <button onClick={() => handleCalcOp('÷')} className="p-3 rounded-xl bg-purple-600 text-white hover:bg-purple-700 cursor-pointer">÷</button>
+                      <div className="grid grid-cols-4 gap-1.5 sm:gap-2 text-xs sm:text-sm font-mono font-bold">
+                        <button onClick={handleCalcClear} className="p-2.5 sm:p-3 rounded-xl bg-rose-500/20 text-rose-600 dark:text-rose-400 hover:bg-rose-500/30 cursor-pointer">C</button>
+                        <button onClick={() => setCalcDisplay((prev) => String(parseFloat(prev) * -1))} className="p-2.5 sm:p-3 rounded-xl bg-slate-200 dark:bg-slate-800 text-slate-800 dark:text-slate-200 hover:opacity-80 cursor-pointer">±</button>
+                        <button onClick={() => setCalcDisplay((prev) => { const n = parseFloat(prev); return Number.isNaN(n) || n < 0 ? 'Error' : String(Number(Math.sqrt(n).toFixed(10))); })} className="p-2.5 sm:p-3 rounded-xl bg-slate-200 dark:bg-slate-800 text-slate-800 dark:text-slate-200 hover:opacity-80 cursor-pointer">√</button>
+                        <button onClick={() => handleCalcOp('÷')} className="p-2.5 sm:p-3 rounded-xl bg-purple-600 text-white hover:bg-purple-700 cursor-pointer">÷</button>
 
-                        <button onClick={() => handleCalcNumber('7')} className="p-3 rounded-xl bg-white dark:bg-slate-800 text-slate-900 dark:text-white border border-slate-200 dark:border-slate-700 hover:opacity-80 cursor-pointer">7</button>
-                        <button onClick={() => handleCalcNumber('8')} className="p-3 rounded-xl bg-white dark:bg-slate-800 text-slate-900 dark:text-white border border-slate-200 dark:border-slate-700 hover:opacity-80 cursor-pointer">8</button>
-                        <button onClick={() => handleCalcNumber('9')} className="p-3 rounded-xl bg-white dark:bg-slate-800 text-slate-900 dark:text-white border border-slate-200 dark:border-slate-700 hover:opacity-80 cursor-pointer">9</button>
-                        <button onClick={() => handleCalcOp('×')} className="p-3 rounded-xl bg-purple-600 text-white hover:bg-purple-700 cursor-pointer">×</button>
+                        <button onClick={() => handleCalcNumber('7')} className="p-2.5 sm:p-3 rounded-xl bg-white dark:bg-slate-800 text-slate-900 dark:text-white border border-slate-200 dark:border-slate-700 hover:opacity-80 cursor-pointer">7</button>
+                        <button onClick={() => handleCalcNumber('8')} className="p-2.5 sm:p-3 rounded-xl bg-white dark:bg-slate-800 text-slate-900 dark:text-white border border-slate-200 dark:border-slate-700 hover:opacity-80 cursor-pointer">8</button>
+                        <button onClick={() => handleCalcNumber('9')} className="p-2.5 sm:p-3 rounded-xl bg-white dark:bg-slate-800 text-slate-900 dark:text-white border border-slate-200 dark:border-slate-700 hover:opacity-80 cursor-pointer">9</button>
+                        <button onClick={() => handleCalcOp('×')} className="p-2.5 sm:p-3 rounded-xl bg-purple-600 text-white hover:bg-purple-700 cursor-pointer">×</button>
 
-                        <button onClick={() => handleCalcNumber('4')} className="p-3 rounded-xl bg-white dark:bg-slate-800 text-slate-900 dark:text-white border border-slate-200 dark:border-slate-700 hover:opacity-80 cursor-pointer">4</button>
-                        <button onClick={() => handleCalcNumber('5')} className="p-3 rounded-xl bg-white dark:bg-slate-800 text-slate-900 dark:text-white border border-slate-200 dark:border-slate-700 hover:opacity-80 cursor-pointer">5</button>
-                        <button onClick={() => handleCalcNumber('6')} className="p-3 rounded-xl bg-white dark:bg-slate-800 text-slate-900 dark:text-white border border-slate-200 dark:border-slate-700 hover:opacity-80 cursor-pointer">6</button>
-                        <button onClick={() => handleCalcOp('-')} className="p-3 rounded-xl bg-purple-600 text-white hover:bg-purple-700 cursor-pointer">-</button>
+                        <button onClick={() => handleCalcNumber('4')} className="p-2.5 sm:p-3 rounded-xl bg-white dark:bg-slate-800 text-slate-900 dark:text-white border border-slate-200 dark:border-slate-700 hover:opacity-80 cursor-pointer">4</button>
+                        <button onClick={() => handleCalcNumber('5')} className="p-2.5 sm:p-3 rounded-xl bg-white dark:bg-slate-800 text-slate-900 dark:text-white border border-slate-200 dark:border-slate-700 hover:opacity-80 cursor-pointer">5</button>
+                        <button onClick={() => handleCalcNumber('6')} className="p-2.5 sm:p-3 rounded-xl bg-white dark:bg-slate-800 text-slate-900 dark:text-white border border-slate-200 dark:border-slate-700 hover:opacity-80 cursor-pointer">6</button>
+                        <button onClick={() => handleCalcOp('-')} className="p-2.5 sm:p-3 rounded-xl bg-purple-600 text-white hover:bg-purple-700 cursor-pointer">-</button>
 
-                        <button onClick={() => handleCalcNumber('1')} className="p-3 rounded-xl bg-white dark:bg-slate-800 text-slate-900 dark:text-white border border-slate-200 dark:border-slate-700 hover:opacity-80 cursor-pointer">1</button>
-                        <button onClick={() => handleCalcNumber('2')} className="p-3 rounded-xl bg-white dark:bg-slate-800 text-slate-900 dark:text-white border border-slate-200 dark:border-slate-700 hover:opacity-80 cursor-pointer">2</button>
-                        <button onClick={() => handleCalcNumber('3')} className="p-3 rounded-xl bg-white dark:bg-slate-800 text-slate-900 dark:text-white border border-slate-200 dark:border-slate-700 hover:opacity-80 cursor-pointer">3</button>
-                        <button onClick={() => handleCalcOp('+')} className="p-3 rounded-xl bg-purple-600 text-white hover:bg-purple-700 cursor-pointer">+</button>
+                        <button onClick={() => handleCalcNumber('1')} className="p-2.5 sm:p-3 rounded-xl bg-white dark:bg-slate-800 text-slate-900 dark:text-white border border-slate-200 dark:border-slate-700 hover:opacity-80 cursor-pointer">1</button>
+                        <button onClick={() => handleCalcNumber('2')} className="p-2.5 sm:p-3 rounded-xl bg-white dark:bg-slate-800 text-slate-900 dark:text-white border border-slate-200 dark:border-slate-700 hover:opacity-80 cursor-pointer">2</button>
+                        <button onClick={() => handleCalcNumber('3')} className="p-2.5 sm:p-3 rounded-xl bg-white dark:bg-slate-800 text-slate-900 dark:text-white border border-slate-200 dark:border-slate-700 hover:opacity-80 cursor-pointer">3</button>
+                        <button onClick={() => handleCalcOp('+')} className="p-2.5 sm:p-3 rounded-xl bg-purple-600 text-white hover:bg-purple-700 cursor-pointer">+</button>
 
-                        <button onClick={() => handleCalcNumber('0')} className="col-span-2 p-3 rounded-xl bg-white dark:bg-slate-800 text-slate-900 dark:text-white border border-slate-200 dark:border-slate-700 hover:opacity-80 cursor-pointer">0</button>
-                        <button onClick={() => !calcDisplay.includes('.') && handleCalcNumber('.')} className="p-3 rounded-xl bg-white dark:bg-slate-800 text-slate-900 dark:text-white border border-slate-200 dark:border-slate-700 hover:opacity-80 cursor-pointer">.</button>
-                        <button onClick={handleCalcEqual} className="p-3 rounded-xl bg-emerald-600 text-white hover:bg-emerald-700 cursor-pointer">=</button>
+                        <button onClick={() => handleCalcNumber('0')} className="col-span-2 p-2.5 sm:p-3 rounded-xl bg-white dark:bg-slate-800 text-slate-900 dark:text-white border border-slate-200 dark:border-slate-700 hover:opacity-80 cursor-pointer">0</button>
+                        <button onClick={() => !calcDisplay.includes('.') && handleCalcNumber('.')} className="p-2.5 sm:p-3 rounded-xl bg-white dark:bg-slate-800 text-slate-900 dark:text-white border border-slate-200 dark:border-slate-700 hover:opacity-80 cursor-pointer">.</button>
+                        <button onClick={handleCalcEqual} className="p-2.5 sm:p-3 rounded-xl bg-emerald-600 text-white hover:bg-emerald-700 cursor-pointer">=</button>
                       </div>
                     </div>
                   )}
 
                   {/* DEMO 2: WEATHER WEB APP */}
-                  {activeModalProject.slug.includes('weather') && (
-                    <div className="p-6 rounded-2xl bg-gradient-to-tr from-blue-600 to-cyan-500 text-white shadow-lg space-y-5">
+                  {activeModalProject.slug?.includes('weather') && (
+                    <div className="p-4 sm:p-6 rounded-2xl bg-gradient-to-tr from-blue-600 to-cyan-500 text-white shadow-lg space-y-4 sm:space-y-5">
                       <div className="flex items-center justify-between">
                         <div>
                           <p className="text-xs uppercase font-mono tracking-widest text-blue-100">Live Atmospheric Feed</p>
-                          <h4 className="text-2xl font-bold font-heading">{weatherCities[selectedCityIndex].city}</h4>
+                          <h4 className="text-xl sm:text-2xl font-bold font-heading">{weatherCities[selectedCityIndex].city}</h4>
                         </div>
-                        <CloudSun className="w-12 h-12 text-amber-200" />
+                        <CloudSun className="w-10 h-10 sm:w-12 sm:h-12 text-amber-200" />
                       </div>
 
                       <div className="flex items-baseline gap-3">
-                        <span className="text-5xl font-extrabold font-mono tracking-tight">{weatherCities[selectedCityIndex].temp}°C</span>
-                        <span className="text-sm font-medium text-blue-100">{weatherCities[selectedCityIndex].condition}</span>
+                        <span className="text-4xl sm:text-5xl font-extrabold font-mono tracking-tight">{weatherCities[selectedCityIndex].temp}°C</span>
+                        <span className="text-xs sm:text-sm font-medium text-blue-100">{weatherCities[selectedCityIndex].condition}</span>
                       </div>
 
                       <div className="grid grid-cols-2 gap-3 pt-3 border-t border-white/20 text-xs font-mono">
                         <div className="flex items-center gap-2">
-                          <Droplets className="w-4 h-4 text-cyan-200" />
+                          <Droplets className="w-4 h-4 text-cyan-200 shrink-0" />
                           <span>Humidity: {weatherCities[selectedCityIndex].humidity}%</span>
                         </div>
                         <div className="flex items-center gap-2">
-                          <Wind className="w-4 h-4 text-cyan-200" />
+                          <Wind className="w-4 h-4 text-cyan-200 shrink-0" />
                           <span>Wind: {weatherCities[selectedCityIndex].wind}</span>
                         </div>
                       </div>
@@ -470,16 +542,16 @@ export default function ProjectsSection({ projects = [] }) {
                   )}
 
                   {/* DEMO 3: CLOTH STORE */}
-                  {activeModalProject.slug.includes('cloth') && (
-                    <div className="p-6 rounded-2xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-4">
+                  {activeModalProject.slug?.includes('cloth') && (
+                    <div className="p-4 sm:p-6 rounded-2xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-4">
                       <div className="flex items-center justify-between">
                         <div>
                           <span className="text-xs font-mono uppercase tracking-wider text-purple-600 dark:text-cyan-400 font-semibold">Essential Apparel</span>
-                          <h4 className="text-xl font-bold text-slate-900 dark:text-white font-heading">Heavyweight Organic Cotton Hoodie</h4>
-                          <p className="text-base font-bold text-slate-900 dark:text-slate-100 font-mono mt-0.5">$78.00 USD</p>
+                          <h4 className="text-lg sm:text-xl font-bold text-slate-900 dark:text-white font-heading">Heavyweight Organic Cotton Hoodie</h4>
+                          <p className="text-sm sm:text-base font-bold text-slate-900 dark:text-slate-100 font-mono mt-0.5">$78.00 USD</p>
                         </div>
-                        <div className="p-3 rounded-xl bg-purple-100 dark:bg-purple-500/10 text-purple-600 dark:text-cyan-400">
-                          <ShoppingBag className="w-6 h-6" />
+                        <div className="p-2.5 sm:p-3 rounded-xl bg-purple-100 dark:bg-purple-500/10 text-purple-600 dark:text-cyan-400 shrink-0">
+                          <ShoppingBag className="w-5 h-5 sm:w-6 sm:h-6" />
                         </div>
                       </div>
 
@@ -525,26 +597,26 @@ export default function ProjectsSection({ projects = [] }) {
                       </div>
 
                       {/* Add to Cart Simulation */}
-                      <div className="pt-2 flex items-center gap-3">
+                      <div className="pt-2 flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 sm:gap-3">
                         <button
                           onClick={() => {
                             setCartCount((c) => c + 1);
                             setCartAddedToast(true);
                             setTimeout(() => setCartAddedToast(false), 3000);
                           }}
-                          className="flex-1 py-3 px-4 rounded-xl font-semibold text-xs text-white bg-gradient-to-r from-purple-600 to-blue-600 hover:opacity-95 shadow-md flex items-center justify-center gap-2 cursor-pointer"
+                          className="flex-1 py-3 px-4 rounded-xl font-semibold text-xs text-white bg-gradient-to-r from-purple-600 to-blue-600 hover:opacity-95 shadow-md flex items-center justify-center gap-2 cursor-pointer text-center"
                         >
-                          <ShoppingBag className="w-4 h-4" />
+                          <ShoppingBag className="w-4 h-4 shrink-0" />
                           <span>Add to Bag ({selectedClothSize} · {selectedClothColor})</span>
                         </button>
-                        <span className="px-3 py-3 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-mono text-xs text-slate-700 dark:text-slate-300 font-bold">
+                        <span className="px-3 py-3 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-mono text-xs text-slate-700 dark:text-slate-300 font-bold text-center">
                           Cart: {cartCount}
                         </span>
                       </div>
 
                       {cartAddedToast && (
                         <div className="p-2.5 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-emerald-600 dark:text-emerald-400 text-xs flex items-center gap-2">
-                          <Check className="w-4 h-4" />
+                          <Check className="w-4 h-4 shrink-0" />
                           <span>Added to cart! Instant inventory balance synchronized.</span>
                         </div>
                       )}
@@ -552,9 +624,9 @@ export default function ProjectsSection({ projects = [] }) {
                   )}
 
                   {/* DEMO 4: REAL ESTATE */}
-                  {activeModalProject.slug.includes('estate') && (
-                    <div className="p-6 rounded-2xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-4">
-                      <div className="flex items-center justify-between">
+                  {activeModalProject.slug?.includes('estate') && (
+                    <div className="p-4 sm:p-6 rounded-2xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-4">
+                      <div className="flex flex-col xs:flex-row items-start xs:items-center justify-between gap-1">
                         <span className="text-xs font-mono uppercase tracking-wider text-purple-600 dark:text-cyan-400 font-semibold">Haven Estate Listings</span>
                         <span className="text-xs font-mono text-emerald-600 dark:text-emerald-400 font-bold">Verified MLS Exclusive</span>
                       </div>
@@ -567,7 +639,7 @@ export default function ProjectsSection({ projects = [] }) {
                               setSelectedEstate(idx);
                               setBookedTour(false);
                             }}
-                            className={`p-3.5 rounded-xl border transition-all cursor-pointer flex items-center justify-between ${
+                            className={`p-3 sm:p-3.5 rounded-xl border transition-all cursor-pointer flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 ${
                               selectedEstate === idx
                                 ? 'bg-white dark:bg-slate-800 border-purple-500 shadow-xs'
                                 : 'bg-transparent border-slate-200 dark:border-slate-800 hover:border-slate-300'
@@ -582,10 +654,10 @@ export default function ProjectsSection({ projects = [] }) {
                         ))}
                       </div>
 
-                      <div className="pt-2 flex items-center justify-between">
+                      <div className="pt-2 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5">
                         <button
                           onClick={() => setBookedTour(true)}
-                          className="py-2.5 px-4 rounded-xl text-xs font-semibold text-white bg-gradient-to-r from-purple-600 to-cyan-500 shadow-md hover:opacity-95 cursor-pointer"
+                          className="py-2.5 px-4 rounded-xl text-xs font-semibold text-white bg-gradient-to-r from-purple-600 to-cyan-500 shadow-md hover:opacity-95 cursor-pointer text-center"
                         >
                           Schedule Private Showing
                         </button>
@@ -598,46 +670,104 @@ export default function ProjectsSection({ projects = [] }) {
                     </div>
                   )}
 
+                  {/* FALLBACK INTERACTIVE PREVIEW FOR CUSTOM PROJECTS */}
+                  {!['calculator', 'weather', 'cloth', 'estate'].some((kw) => activeModalProject.slug?.includes(kw)) && (
+                    <div className="p-5 sm:p-6 rounded-2xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-center space-y-4">
+                      {activeModalProject.image && (
+                        <div className="aspect-video w-full max-w-md mx-auto rounded-xl overflow-hidden border border-slate-200 dark:border-slate-800">
+                          <img
+                            src={activeModalProject.image}
+                            alt={activeModalProject.title}
+                            className="w-full h-full object-cover"
+                            referrerPolicy="no-referrer"
+                          />
+                        </div>
+                      )}
+                      <div>
+                        <h4 className="font-bold text-slate-900 dark:text-white text-sm sm:text-base">{activeModalProject.title}</h4>
+                        <p className="text-xs text-slate-600 dark:text-slate-400 mt-1 max-w-md mx-auto">
+                          Interactive browser sandbox is available for featured starter apps; explore this project&apos;s live deployment or repository below.
+                        </p>
+                      </div>
+                      <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
+                        {activeModalProject.githubUrl && (
+                          <a
+                            href={activeModalProject.githubUrl}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 hover:border-purple-500 transition-colors"
+                          >
+                            <Github className="w-3.5 h-3.5" />
+                            <span>View Source</span>
+                          </a>
+                        )}
+                        {activeModalProject.liveUrl && !isSimulatedLiveUrl(activeModalProject.liveUrl) && (
+                          <a
+                            href={activeModalProject.liveUrl}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold text-white bg-gradient-to-r from-purple-600 to-cyan-500 shadow-sm hover:opacity-95 transition-opacity"
+                          >
+                            <span>Open Live Site</span>
+                            <ExternalLink className="w-3.5 h-3.5" />
+                          </a>
+                        )}
+                      </div>
+                    </div>
+                  )}
+
                 </div>
               )}
 
               {/* Footer Actions */}
-              <div className="pt-4 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between">
+              <div className="pt-4 border-t border-slate-200 dark:border-slate-800 flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-between gap-3">
                 <button
                   onClick={() => setActiveModalProject(null)}
-                  className="px-4 py-2 text-xs font-medium text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white cursor-pointer"
+                  className="px-4 py-2.5 sm:py-2 text-xs font-medium text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white cursor-pointer text-center rounded-xl bg-slate-100 sm:bg-transparent dark:bg-slate-800 sm:dark:bg-transparent"
                 >
                   Close
                 </button>
 
-                <div className="flex items-center gap-3">
+                <div className="flex items-center gap-2.5 sm:gap-3">
                   {activeModalProject.githubUrl && (
                     <a
                       href={activeModalProject.githubUrl}
                       target="_blank"
                       rel="noreferrer"
-                      className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors cursor-pointer"
+                      className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors cursor-pointer text-center"
                     >
                       <Github className="w-4 h-4" />
                       <span>Source Code</span>
                     </a>
                   )}
 
-                  {activeModalProject.liveUrl && (
+                  {activeModalProject.liveUrl && !isSimulatedLiveUrl(activeModalProject.liveUrl) ? (
                     <a
                       href={activeModalProject.liveUrl}
                       target="_blank"
                       rel="noreferrer"
-                      className="inline-flex items-center gap-2 px-5 py-2 rounded-xl text-xs font-semibold text-white bg-gradient-to-r from-purple-600 to-cyan-500 shadow-md hover:opacity-95 transition-opacity"
+                      className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 px-5 py-2 rounded-xl text-xs font-semibold text-white bg-gradient-to-r from-purple-600 to-cyan-500 shadow-md hover:opacity-95 transition-opacity text-center"
                     >
                       <span>Live Preview</span>
                       <ExternalLink className="w-3.5 h-3.5" />
                     </a>
+                  ) : (
+                    modalTab !== 'demo' && (
+                      <button
+                        type="button"
+                        onClick={() => setModalTab('demo')}
+                        className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 px-5 py-2 rounded-xl text-xs font-semibold text-white bg-gradient-to-r from-purple-600 to-cyan-500 shadow-md hover:opacity-95 transition-opacity text-center cursor-pointer"
+                      >
+                        <Play className="w-3.5 h-3.5 fill-white" />
+                        <span>Try Interactive Demo</span>
+                      </button>
+                    )
                   )}
                 </div>
               </div>
 
             </div>
+          </div>
           </div>
         </div>
       )}

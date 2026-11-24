@@ -267,7 +267,7 @@
         "Full keyboard event listener support (numeric keypad, operator shortcuts, backspace)",
         "Floating-point rounding precision engine preventing JavaScript decimal inaccuracies"
       ],
-      "githubUrl": "https://github.com/developer/neocalc-engine",
+      "githubUrl": "https://github.com/MHasan786/JavaScript-Problem",
       "liveUrl": "https://calculator.demo.dev",
       "displayOrder": 1,
       "createdAt": "2026-01-15T10:00:00Z"
@@ -295,7 +295,7 @@
         "Dynamic atmospheric visual themes shifting between sunny, stormy, snowy, and nighttime",
         "7-day future forecast cards with high/low temperature ranges and precipitation radar"
       ],
-      "githubUrl": "https://github.com/developer/atmosphere-weather-app",
+      "githubUrl": "https://github.com/MHasan786",
       "liveUrl": "https://weather-atmosphere.demo.dev",
       "displayOrder": 2,
       "createdAt": "2026-02-01T14:30:00Z"
@@ -323,7 +323,7 @@
         "Persistent shopping cart with live quantity manipulation and coupon discounts",
         "Integrated checkout flow with Stripe payment intent API and order confirmation"
       ],
-      "githubUrl": "https://github.com/developer/vogue-thread-cloth-store",
+      "githubUrl": "https://github.com/MHasan786",
       "liveUrl": "https://vogue-cloth-store.demo.dev",
       "displayOrder": 3,
       "createdAt": "2026-02-18T09:15:00Z"
@@ -351,7 +351,7 @@
         "Virtual 3D tour photo galleries with high-resolution interior architectural showcases",
         "Direct agent appointment scheduler and contact inquiry pipeline stored in MongoDB"
       ],
-      "githubUrl": "https://github.com/developer/haven-estate-portal",
+      "githubUrl": "https://github.com/MHasan786",
       "liveUrl": "https://haven-estate.demo.dev",
       "displayOrder": 4,
       "createdAt": "2026-03-05T16:45:00Z"

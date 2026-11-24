@@ -2,6 +2,10 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
+@theme {
+  --breakpoint-xs: 28rem;
+}
+
 @layer base {
   :root {
     --font-heading: 'Space Grotesk', system-ui, -apple-system, sans-serif;
@@ -36,6 +40,14 @@
   html {
     font-family: var(--font-sans);
     scroll-behavior: smooth;
+    scroll-padding-top: 5rem;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    overflow-x: hidden;
+    width: 100%;
+    min-height: 100%;
   }
 
   h1, h2, h3, h4, h5, h6 {
@@ -95,4 +107,13 @@ html.dark .glass-panel {
 }
 ::-webkit-scrollbar-thumb:hover {
   background: #8B5CF6;
+}
+
+/* Utilities for smooth horizontal scrolling on mobile/tablet */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
 }

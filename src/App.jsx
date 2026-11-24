@@ -12,6 +12,7 @@ import ProjectsSection from './components/sections/ProjectsSection';
 import ExperienceSection from './components/sections/ExperienceSection';
 import DevelopmentProcessSection from './components/sections/DevelopmentProcessSection';
 import CertificationsDocumentsSection from './components/sections/CertificationsDocumentsSection';
+import TestimonialsSection from './components/sections/TestimonialsSection';
 import ContactSection from './components/sections/ContactSection';
 import Footer from './components/layout/Footer';
 import AdminLoginModal from './components/admin/AdminLoginModal';
@@ -69,7 +70,7 @@ function PortfolioApp() {
   }, []);
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] dark:bg-[#070A13] text-[#0F172A] dark:text-[#F8FAFC] transition-colors duration-300 relative selection:bg-purple-500/30 selection:text-purple-200">
+    <div className="min-h-screen bg-[#F8FAFC] dark:bg-[#070A13] text-[#0F172A] dark:text-[#F8FAFC] transition-colors duration-300 relative selection:bg-purple-500/30 selection:text-purple-900 dark:selection:text-purple-200">
       
       {/* Floating Header */}
       <Navbar
@@ -85,22 +86,25 @@ function PortfolioApp() {
         <AboutSection settings={settings} />
 
         {/* Technical Skills Showcase */}
-        <SkillsSection skills={skills} />
+        <SkillsSection skills={skills} loading={loading} />
 
         {/* Professional Services */}
-        <ServicesSection services={services} />
+        <ServicesSection services={services} loading={loading} />
 
         {/* Project Case Studies & Works */}
-        <ProjectsSection projects={projects} />
+        <ProjectsSection projects={projects} loading={loading} />
 
         {/* Experience & Education */}
-        <ExperienceSection experience={experience} education={education} />
+        <ExperienceSection experience={experience} education={education} loading={loading} />
 
         {/* 8-Stage Development Workflow */}
         <DevelopmentProcessSection />
 
         {/* Official Certifications & CV Documents */}
-        <CertificationsDocumentsSection />
+        <CertificationsDocumentsSection settings={settings} />
+
+        {/* Client Endorsements & Testimonials */}
+        <TestimonialsSection testimonials={testimonials} />
 
         {/* Functional Contact Form */}
         <ContactSection settings={settings} />

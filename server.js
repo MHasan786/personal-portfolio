@@ -5,7 +5,7 @@ import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import { createServer as createViteServer } from 'vite';
 import { db } from './server/db.js';
-import { validateContactForm, validateProjectData } from './src/utils/validators.js';
+import { validateContactForm, validateProjectData, slugify } from './src/utils/validators.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -37,7 +37,7 @@ function authenticateAdmin(req, res, next) {
     const cookies = req.headers.cookie.split(';').map(c => c.trim());
     const authCookie = cookies.find(c => c.startsWith('token='));
     if (authCookie) {
-      token = authCookie.split('=')[1];
+      token = authCookie.slice('token='.length);
     }
   }
 
@@ -175,12 +175,20 @@ app.post('/api/projects', authenticateAdmin, (req, res) => {
   if (!validation.isValid) {
     return res.status(400).json({ error: 'Validation failed', details: validation.errors });
   }
-  const created = db.create('projects', req.body);
+  const slug = req.body.slug?.trim() ? slugify(req.body.slug) : slugify(req.body.title);
+  const created = db.create('projects', { ...req.body, slug });
   res.status(201).json(created);
 });
 
 app.put('/api/projects/:id', authenticateAdmin, (req, res) => {
-  const updated = db.update('projects', req.params.id, req.body);
+  const payload = { ...req.body };
+  if (payload.title && (!payload.slug || !payload.slug.trim())) {
+    const existing = db.findById('projects', req.params.id);
+    if (existing && !existing.slug) {
+      payload.slug = slugify(payload.title);
+    }
+  }
+  const updated = db.update('projects', req.params.id, payload);
   if (!updated) return res.status(404).json({ error: 'Project not found.' });
   res.json(updated);
 });
@@ -383,7 +391,14 @@ app.get('/api/settings', (req, res) => {
 });
 
 app.put('/api/settings', authenticateAdmin, (req, res) => {
-  const updated = db.update('settings', 'settings_1', req.body);
+  const existing = db.findById('settings', 'settings_1');
+  const payload = {
+    ...req.body,
+    socialLinks: req.body.socialLinks
+      ? { ...(existing?.socialLinks || {}), ...req.body.socialLinks }
+      : existing?.socialLinks
+  };
+  const updated = db.update('settings', 'settings_1', payload);
   res.json(updated);
 });
 
