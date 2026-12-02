@@ -98,7 +98,7 @@ export default function Navbar({ onOpenAdmin, onOpenAdminLogin }) {
           : "py-3.5 sm:py-5 bg-transparent"
       }`}
     >
-      <div className="w-full px-4 sm:px-6 md:px-8 lg:px-10 xl:px-16 2xl:px-20 flex items-center justify-between gap-2 sm:gap-4 lg:gap-4 xl:gap-8">
+      <div className="w-full px-4 sm:px-6 md:px-8 lg:px-8 xl:px-14 2xl:px-16 flex items-center justify-between gap-2 sm:gap-4 lg:gap-4 xl:gap-8">
         {/* Zone 1: Brand Wordmark */}
         <a
           href="#hero"
