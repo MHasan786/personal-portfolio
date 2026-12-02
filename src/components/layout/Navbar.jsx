@@ -1,17 +1,46 @@
-import React, { useState, useEffect } from 'react';
-import { useTheme } from '../../context/ThemeContext';
-import { useAuth } from '../../context/AuthContext';
-import { Sun, Moon, Menu, X, Shield, Lock, ArrowRight, Github } from 'lucide-react';
+import React, { useState, useEffect } from "react";
+import { useTheme } from "../../context/ThemeContext";
+import { useAuth } from "../../context/AuthContext";
+import {
+  Sun,
+  Moon,
+  Menu,
+  X,
+  Shield,
+  Lock,
+  ArrowRight,
+  Github,
+} from "lucide-react";
 
 const NAV_LINKS = [
-  { label: 'Home', shortLabel: 'Home', href: '#hero', id: 'hero' },
-  { label: 'About', shortLabel: 'About', href: '#about', id: 'about' },
-  { label: 'Skills', shortLabel: 'Skills', href: '#skills', id: 'skills' },
-  { label: 'Services', shortLabel: 'Services', href: '#services', id: 'services' },
-  { label: 'Projects', shortLabel: 'Projects', href: '#projects', id: 'projects' },
-  { label: 'Education', shortLabel: 'Education', href: '#experience', id: 'experience' },
-  { label: 'Certificates & CV', shortLabel: 'Certs & CV', href: '#certifications', id: 'certifications' },
-  { label: 'Contact', shortLabel: 'Contact', href: '#contact', id: 'contact' }
+  { label: "Home", shortLabel: "Home", href: "#hero", id: "hero" },
+  { label: "About", shortLabel: "About", href: "#about", id: "about" },
+  { label: "Skills", shortLabel: "Skills", href: "#skills", id: "skills" },
+  {
+    label: "Services",
+    shortLabel: "Services",
+    href: "#services",
+    id: "services",
+  },
+  {
+    label: "Projects",
+    shortLabel: "Projects",
+    href: "#projects",
+    id: "projects",
+  },
+  {
+    label: "Education",
+    shortLabel: "Education",
+    href: "#experience",
+    id: "experience",
+  },
+  {
+    label: "Certificates & CV",
+    shortLabel: "Certs & CV",
+    href: "#certifications",
+    id: "certifications",
+  },
+  { label: "Contact", shortLabel: "Contact", href: "#contact", id: "contact" },
 ];
 
 export default function Navbar({ onOpenAdmin, onOpenAdminLogin }) {
@@ -19,13 +48,15 @@ export default function Navbar({ onOpenAdmin, onOpenAdminLogin }) {
   const { isAuthenticated } = useAuth();
   const [scrolled, setScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [activeSection, setActiveSection] = useState('hero');
+  const [activeSection, setActiveSection] = useState("hero");
 
   useEffect(() => {
     const handleScroll = () => {
       setScrolled(window.scrollY > 30);
 
-      const sections = NAV_LINKS.map(l => document.getElementById(l.id)).filter(Boolean);
+      const sections = NAV_LINKS.map((l) =>
+        document.getElementById(l.id),
+      ).filter(Boolean);
       const scrollPos = window.scrollY + 180;
       for (let i = sections.length - 1; i >= 0; i--) {
         const sec = sections[i];
@@ -43,29 +74,31 @@ export default function Navbar({ onOpenAdmin, onOpenAdminLogin }) {
     };
 
     const handleKeyDown = (e) => {
-      if (e.key === 'Escape') {
+      if (e.key === "Escape") {
         setMobileMenuOpen(false);
       }
     };
 
     handleScroll();
-    window.addEventListener('scroll', handleScroll, { passive: true });
-    window.addEventListener('resize', handleResize);
-    window.addEventListener('keydown', handleKeyDown);
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    window.addEventListener("resize", handleResize);
+    window.addEventListener("keydown", handleKeyDown);
     return () => {
-      window.removeEventListener('scroll', handleScroll);
-      window.removeEventListener('resize', handleResize);
-      window.removeEventListener('keydown', handleKeyDown);
+      window.removeEventListener("scroll", handleScroll);
+      window.removeEventListener("resize", handleResize);
+      window.removeEventListener("keydown", handleKeyDown);
     };
   }, []);
 
   return (
-    <header className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${scrolled
-      ? 'py-2.5 sm:py-3 bg-white/90 dark:bg-[#070A13]/90 backdrop-blur-md border-b border-slate-200 dark:border-slate-800/80 shadow-sm'
-      : 'py-3.5 sm:py-5 bg-transparent'
-      }`}>
-      <div className="w-full px-4 sm:px-6 md:px-8 lg:px-10 xl:px-16 2xl:px-20 flex items-center justify-between gap-2 sm:gap-4 lg:gap-4 xl:gap-8">
-
+    <header
+      className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${
+        scrolled
+          ? "py-2.5 sm:py-3 bg-white/90 dark:bg-[#070A13]/90 backdrop-blur-md border-b border-slate-200 dark:border-slate-800/80 shadow-sm"
+          : "py-3.5 sm:py-5 bg-transparent"
+      }`}
+    >
+      <div className="w-full px-2 sm:px-6 md:px-8 lg:px-10 xl:px-16 2xl:px-20 flex items-center justify-between gap-2 sm:gap-4 lg:gap-4 xl:gap-8">
         {/* Zone 1: Brand Wordmark */}
         <a
           href="#hero"
@@ -75,7 +108,8 @@ export default function Navbar({ onOpenAdmin, onOpenAdminLogin }) {
             M
           </div>
           <span className="font-heading font-bold tracking-tight text-slate-900 dark:text-white">
-            MUHAMMAD <span className="text-purple-600 dark:text-cyan-400">HASAN</span>
+            MUHAMMAD{" "}
+            <span className="text-purple-600 dark:text-cyan-400">HASAN</span>
           </span>
         </a>
 
@@ -87,10 +121,11 @@ export default function Navbar({ onOpenAdmin, onOpenAdminLogin }) {
               <a
                 key={link.id}
                 href={link.href}
-                className={`transition-colors whitespace-nowrap shrink-0 py-1 border-b-2 ${isActive
-                  ? 'text-purple-600 dark:text-cyan-400 border-purple-600 dark:border-cyan-400 font-semibold'
-                  : 'border-transparent text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
-                  }`}
+                className={`transition-colors whitespace-nowrap shrink-0 py-1 border-b-2 ${
+                  isActive
+                    ? "text-purple-600 dark:text-cyan-400 border-purple-600 dark:border-cyan-400 font-semibold"
+                    : "border-transparent text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white"
+                }`}
               >
                 {link.shortLabel !== link.label ? (
                   <>
@@ -122,10 +157,14 @@ export default function Navbar({ onOpenAdmin, onOpenAdminLogin }) {
           {/* Theme Toggle Button */}
           <button
             onClick={toggleTheme}
-            aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`}
+            aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} mode`}
             className="p-1.5 sm:p-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-900/60 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-800 transition-colors focus:outline-none focus:ring-2 focus:ring-purple-500/40"
           >
-            {theme === 'dark' ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4 text-purple-600" />}
+            {theme === "dark" ? (
+              <Sun className="w-4 h-4 text-amber-400" />
+            ) : (
+              <Moon className="w-4 h-4 text-purple-600" />
+            )}
           </button>
 
           {/* Admin Dashboard shortcut */}
@@ -176,7 +215,11 @@ export default function Navbar({ onOpenAdmin, onOpenAdminLogin }) {
             aria-label="Toggle navigation menu"
             aria-expanded={mobileMenuOpen}
           >
-            {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+            {mobileMenuOpen ? (
+              <X className="w-5 h-5" />
+            ) : (
+              <Menu className="w-5 h-5" />
+            )}
           </button>
         </div>
       </div>
@@ -190,10 +233,11 @@ export default function Navbar({ onOpenAdmin, onOpenAdminLogin }) {
                 key={link.id}
                 href={link.href}
                 onClick={() => setMobileMenuOpen(false)}
-                className={`py-2 px-3 rounded-lg transition-colors ${activeSection === link.id
-                  ? 'text-purple-600 dark:text-cyan-400 bg-purple-50 dark:bg-slate-800/50 font-semibold'
-                  : 'text-slate-700 dark:text-slate-300 hover:text-purple-600 dark:hover:text-white hover:bg-slate-50 dark:hover:bg-slate-800/30'
-                  }`}
+                className={`py-2 px-3 rounded-lg transition-colors ${
+                  activeSection === link.id
+                    ? "text-purple-600 dark:text-cyan-400 bg-purple-50 dark:bg-slate-800/50 font-semibold"
+                    : "text-slate-700 dark:text-slate-300 hover:text-purple-600 dark:hover:text-white hover:bg-slate-50 dark:hover:bg-slate-800/30"
+                }`}
               >
                 {link.label}
               </a>
